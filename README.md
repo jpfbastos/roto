@@ -9,7 +9,7 @@ RoTO is a **reinforcement learning benchmark environment** designed to standardi
 
 ### Key features
  - **5 robot embodiments**: 4× hands + 1× arm (Allegro Hand, ORCA Hand, Shadow Dexterous Hand, Shadow Dexterous Hand Lite, Franka)
- - **3 tactile-diverse tasks** to cover sparse, intermittent, and sustained interactions: find an object, ball bouncing, and Baoding ball rotation
+ - **5 tactile-diverse tasks** to cover sparse, intermittent, and sustained interactions: find an object, ball bouncing, Baoding ball rotation, ball placing, and phone flipping
  - **Integrated hyperparameter optimisation** with optuna — essential for tactile agents but often missing ❗
  - **Well-tuned baselines** for each robot-task-agent combo (40-trial sweep) that reach state-of-the-art speeds in sim
 
@@ -39,6 +39,8 @@ The agents are all joint position controlled. Franka has 9 joints, Shadow has 20
 | <img src="readme_assets/images/find.png" alt="Find Environment" width="400px"> | The agent must locate a fixed ball on a plate as quickly as possible. | Distance reward from end-effector to ball | Franka |
 | <img src="readme_assets/images/bounce.png" alt="Bounce Environment" width="400px"> | The agent must bounce a ball as many times as possible within 10s. | Sparse bounce bonus  | Shadow, ORCA, Allegro, Shadow Lite |
 | <img src="readme_assets/images/baoding.png" alt="Baoding Environment" width="400px"> | The agent must rotate two small balls around each other as many times as possible within 10s. |  Small distance reward to ball target + successful rotation bonus  | Shadow, ORCA, Allegro, Shadow Lite |
+| <!-- TODO: add readme_assets/images/place.png --> *Image coming soon* | The agent must move a ball to a target position (magenta crosshair) and hold it still there. | Exponential distance reward to target − velocity penalty near the target | Shadow, Shadow Lite |
+| <!-- TODO: add readme_assets/images/flip.png --> *Image coming soon* | The agent must flip a phone-sized slab end-over-end as many times as possible within 10s. | Distance-progress reward to endpoint goals + small angular velocity shaping + successful flip bonus | Shadow, Shadow Lite |
 
 
 
@@ -86,7 +88,7 @@ We use `opunta` for integrated hyperparameter optimisation. The command is the s
 The basic commands are below. Note that when running for the first time, you will need to update your wandb entity, project etc. in the relevant .yaml file, and possibly some asset paths.
 
 ```
-- {TASK} = [Find, Bounce, Baoding]
+- {TASK} = [Find, Bounce, Baoding, Place, Flip]
 - {ROBOT} = [shadow, shadowlite, orca, allegro, franka]
 - {CFG} = rl_only_pt (blind setting), rl_only_ptg (vision setting), forward_dynamics (blind + self-supervision), etc. or define your own
 
@@ -267,5 +269,3 @@ In the below videos, "Vision" means the agent had access to object states, propr
 <td><video src="https://github.com/user-attachments/assets/2e66bc18-67e1-4aa2-b458-ffa5792e25d0" controls playsinline width="100%"></video></td>
 </tr>
 </table>
-
-

@@ -36,4 +36,5 @@ experiment:
   wandb: 1
   wandb_kwargs:
     group: rl_only_pt
+    entity: jpfbastos-uoe
     name: '1'

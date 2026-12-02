@@ -20,16 +20,15 @@ from multimodal_rl.wrappers.frame_stack import FrameStack
 from multimodal_rl.wrappers.isaaclab_wrapper import IsaacLabWrapper
 
 # Import task modules to register environments
-from roto.tasks import baoding, bounce, find  # noqa: F401
+from roto.tasks import baoding, bounce, place, find, flip  # noqa: F401
 from roto.tasks.robots import allegro, franka, orca, shadow, shadowlite  # noqa: F401
 
 
 def resolve_gym_env_id(task: str | None, robot: str | None) -> str:
     """Map CLI ``--task`` and optional ``--robot`` to a registered gymnasium env id.
 
-    For ``Bounce`` and ``Baoding``, the id is always ``Bounce`` / ``Baoding``; the hand is
-    selected via ``--robot`` (see :func:`normalize_hand_robot` and
-    :func:`register_hand_task_to_hydra`).
+    For hand tasks, the hand is selected via ``--robot`` (see
+    :func:`normalize_hand_robot` and :func:`register_hand_task_to_hydra`).
     For ``Find``, only ``franka`` is supported (default).
     """
     if task is None:
@@ -38,18 +37,30 @@ def resolve_gym_env_id(task: str | None, robot: str | None) -> str:
         if robot is None or robot.strip().lower() in ("franka",):
             return "Find"
         raise ValueError("Task Find only supports robot franka.")
-    if task in ("Bounce", "Baoding"):
-        normalize_hand_robot(robot)
+    if task in ("Bounce", "Baoding", "Place", "Flip"):
+        normalize_hand_robot(robot, task)
         return task
     return task
 
 
-def normalize_hand_robot(robot: str | None) -> str:
+def normalize_hand_robot(robot: str | None, task: str | None) -> str:
     """Return ``shadow``, ``shadowlite``, ``orca``, or ``allegro`` (default ``shadow``)."""
     r = (robot or "shadow").strip().lower()
     if r not in ("shadow", "shadowlite", "orca", "allegro"):
         raise ValueError(
             f"Unknown robot {robot!r}. Use one of: shadow, shadowlite, orca, allegro."
+        )
+    if task is not None and task not in ("Bounce", "Baoding", "Place", "Flip"):
+        raise ValueError(
+            f"normalize_hand_robot only supports Bounce/Baoding/Place/Flip, got {task!r}"
+        )
+    if task == "Place" and r not in ("shadow", "shadowlite"):
+        raise ValueError(
+            f"Task Place only supports robots shadow/shadowlite, got {r!r}"
+        )
+    if task == "Flip" and r not in ("shadow", "shadowlite"):
+        raise ValueError(
+            f"Task Flip only supports robots shadow/shadowlite, got {r!r}"
         )
     return r
 
@@ -83,9 +94,21 @@ _ORCA_ALLEGRO_AGENT_FILES = {
     "rl_only_ptg": "rl_only_ptg.yaml",
     "forward_dynamics": "forward_dynamics.yaml",
 }
+_PLACE_SHADOW_AGENT_FILES = {
+    "default_cfg": "default.yaml",
+    "rl_only_pt": "rl_only_pt.yaml",
+}
+_FLIP_SHADOW_AGENT_FILES = {
+    "default_cfg": "default.yaml",
+    "rl_only_pt": "rl_only_pt.yaml",
+}
 
 
 def _hand_agent_files(task_name: str, robot: str) -> dict[str, str]:
+    if task_name == "Place":
+        return _PLACE_SHADOW_AGENT_FILES
+    if task_name == "Flip":
+        return _FLIP_SHADOW_AGENT_FILES
     if robot in ("orca", "allegro"):
         return _ORCA_ALLEGRO_AGENT_FILES
     if task_name == "Bounce":
@@ -98,6 +121,8 @@ def _hand_agent_files(task_name: str, robot: str) -> dict[str, str]:
 def _hand_agent_yaml_path(task_name: str, robot: str, entry_point_key: str) -> str:
     from roto.tasks.baoding import agents as baoding_agents
     from roto.tasks.bounce import agents as bounce_agents
+    from roto.tasks.place import agents as place_agents
+    from roto.tasks.flip import agents as flip_agents
 
     files = _hand_agent_files(task_name, robot)
     if entry_point_key not in files:
@@ -105,20 +130,26 @@ def _hand_agent_yaml_path(task_name: str, robot: str, entry_point_key: str) -> s
             f"Agent config key {entry_point_key!r} is not available for task {task_name!r} "
             f"with robot {robot!r}. Available keys: {sorted(files)}."
         )
-    base = os.path.dirname(bounce_agents.__file__ if task_name == "Bounce" else baoding_agents.__file__)
+    agents_module = {
+        "Bounce": bounce_agents,
+        "Baoding": baoding_agents,
+        "Place": place_agents,
+        "Flip": flip_agents,
+    }[task_name]
+    base = os.path.dirname(agents_module.__file__)
     return os.path.join(base, robot, files[entry_point_key])
 
 
 def register_hand_task_to_hydra(
     task_name: str, robot: str | None, agent_cfg_entry_point: str
 ):
-    """Like ``register_task_to_hydra`` but resolves env cfg + agent yaml from ``--robot`` for Bounce/Baoding."""
+    """Like ``register_task_to_hydra`` but resolves hand-task cfg + agent yaml from ``--robot``."""
     from hydra.core.config_store import ConfigStore
 
     from isaaclab.envs.utils.spaces import replace_env_cfg_spaces_with_strings
     from isaaclab.utils import replace_slices_with_strings
 
-    r = normalize_hand_robot(robot)
+    r = normalize_hand_robot(robot, task_name)
     if task_name == "Bounce":
         from roto.tasks.bounce.bounce import (
             BounceAllegroCfg,
@@ -147,8 +178,30 @@ def register_hand_task_to_hydra(
             "orca": BaodingOrcaCfg,
             "allegro": BaodingAllegroCfg,
         }[r]
+    elif task_name == "Place":
+        from roto.tasks.place.place import (
+            PlaceCfg,
+            PlaceShadowLiteCfg,
+        )
+
+        env_cfg_cls = {
+            "shadow": PlaceCfg,
+            "shadowlite": PlaceShadowLiteCfg,
+        }[r]
+    elif task_name == "Flip":
+        from roto.tasks.flip.flip import (
+            FlipCfg,
+            FlipShadowLiteCfg,
+        )
+
+        env_cfg_cls = {
+            "shadow": FlipCfg,
+            "shadowlite": FlipShadowLiteCfg,
+        }[r]
     else:
-        raise ValueError(f"register_hand_task_to_hydra only supports Bounce/Baoding, got {task_name!r}")
+        raise ValueError(
+            f"register_hand_task_to_hydra only supports Bounce/Baoding/Place/Flip, got {task_name!r}"
+        )
 
     env_cfg = env_cfg_cls()
     if task_name == "Baoding":
@@ -169,8 +222,8 @@ def register_hand_task_to_hydra(
 
 
 def load_hand_task_agent_cfg(task_name: str, robot: str | None, entry_point_key: str):
-    """Load an agent YAML for Bounce/Baoding from the correct ``agents/<robot>/`` directory."""
-    r = normalize_hand_robot(robot)
+    """Load a hand-task agent YAML from the correct ``agents/<robot>/`` directory."""
+    r = normalize_hand_robot(robot, task_name)
     path = _hand_agent_yaml_path(task_name, r, entry_point_key)
     print(f"[INFO]: Parsing configuration from: {path}")
     with open(path, encoding="utf-8") as f:

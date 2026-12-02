@@ -28,7 +28,7 @@ parser.add_argument(
     "--robot",
     type=str,
     default=None,
-    help="Robot: Bounce/Baoding → shadow|shadowlite|orca|allegro; Find → franka. Defaults: shadow or franka.",
+    help="Robot: Bounce/Baoding → shadow|shadowlite|orca|allegro; Place/Flip → shadow|shadowlite; Find → franka. Defaults: shadow or franka.",
 )
 parser.add_argument("--checkpoint", type=str, default=None, help="Path to model checkpoint.")
 parser.add_argument("--video_dir", type=str, default=None, help="Directory to save recorded videos.")
@@ -77,7 +77,7 @@ def main():
     """
     # Parse configuration
     args_cli.gym_env_id = resolve_gym_env_id(args_cli.task, args_cli.robot)
-    if args_cli.task in ("Bounce", "Baoding"):
+    if args_cli.task in ("Bounce", "Baoding", "Place", "Flip"):
         env_cfg, agent_cfg = register_hand_task_to_hydra(args_cli.task, args_cli.robot, "default_cfg")
         specialised_cfg = load_hand_task_agent_cfg(args_cli.task, args_cli.robot, args_cli.agent_cfg)
     else:

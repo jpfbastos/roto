@@ -16,6 +16,8 @@ Reference:
 """
 
 
+import os
+
 import isaaclab.sim as sim_utils
 from isaaclab.actuators.actuator_cfg import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
@@ -25,11 +27,12 @@ from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 # Configuration
 ##
 
+_SHADOW_HAND_LITE_ASSET_DIR = os.path.join(os.path.dirname(__file__), "shadow_lite")
 
 SHADOW_HAND_LITE_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
-        asset_path=f"/home/elle/code/debug/roto/roto/assets/shadow_lite/sr_hand.urdf", #change path
-        usd_dir=f"/home/elle/code/debug/roto/roto/assets/shadow_lite/",
+        asset_path=os.path.join(_SHADOW_HAND_LITE_ASSET_DIR, "sr_hand.urdf"),
+        usd_dir=_SHADOW_HAND_LITE_ASSET_DIR,
         usd_file_name="sr_hand_new.usd",
         scale=(1.0, 1.0, 1.0),
         fix_base=True,

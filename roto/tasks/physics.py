@@ -105,3 +105,9 @@ bounce_ball_material = sim_utils.RigidBodyMaterialCfg(
     restitution=0.1
 )
 
+place_ball_material = sim_utils.RigidBodyMaterialCfg(
+    static_friction=0.5,
+    dynamic_friction=0.5,
+    restitution=0.8
+)
+

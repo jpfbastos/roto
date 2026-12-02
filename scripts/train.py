@@ -26,7 +26,7 @@ parser.add_argument(
     "--robot",
     type=str,
     default=None,
-    help="Robot: Bounce/Baoding → shadow|shadowlite|orca|allegro; Find → franka. Defaults: shadow or franka.",
+    help="Robot: Bounce/Baoding → shadow|shadowlite|orca|allegro; Place/Flip → shadow|shadowlite; Find → franka. Defaults: shadow or franka.",
 )
 parser.add_argument("--agent_cfg", type=str, default=None, help="Name of the agent configuration.")
 parser.add_argument("--seed", type=int, default=None, help="Seed used for the environment.")
@@ -64,7 +64,7 @@ from multimodal_rl.tools.writer import Writer
 def main() -> None:
     """Train a RoTO policy using the selected Isaac Lab task and agent config."""
     args_cli.gym_env_id = resolve_gym_env_id(args_cli.task, args_cli.robot)
-    if args_cli.task in ("Bounce", "Baoding"):
+    if args_cli.task in ("Bounce", "Baoding", "Place", "Flip"):
         env_cfg, agent_cfg = register_hand_task_to_hydra(args_cli.task, args_cli.robot, "default_cfg")
         specialised_cfg = load_hand_task_agent_cfg(args_cli.task, args_cli.robot, args_cli.agent_cfg)
     else:
