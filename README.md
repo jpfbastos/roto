@@ -269,3 +269,25 @@ In the below videos, "Vision" means the agent had access to object states, propr
 <td><video src="https://github.com/user-attachments/assets/2e66bc18-67e1-4aa2-b458-ffa5792e25d0" controls playsinline width="100%"></video></td>
 </tr>
 </table>
+
+### Place task
+
+**Shadow Hand**
+
+<table>
+<tr><th>Blind</th></tr>
+<tr>
+<td><img src="readme_assets/place_shadow_blind.gif" width="100%"></td>
+</tr>
+</table>
+
+### Flip task
+
+**Shadow Hand** (phone friction μ = 0.2)
+
+<table>
+<tr><th>Blind</th></tr>
+<tr>
+<td><img src="readme_assets/flip_shadow_blind.gif" width="100%"></td>
+</tr>
+</table>
